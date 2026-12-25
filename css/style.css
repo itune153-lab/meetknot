@@ -257,3 +257,25 @@ body.theme-dark .pitch h1 { color: #fff; }
 .install-banner i { font-style: normal; color: #8a93a3; padding: 6px; }
 .version { text-align: center; font-size: 11px; color: rgba(255,255,255,.8); margin-top: 4px; }
 body.theme-light .version { color: #5d6678; }
+
+/* ===================== 8단계: 회의 / 예배 모드 ===================== */
+.mode-tag { align-self: flex-start; background: rgba(255,255,255,.9); color: #1f2633; font-size: 13px; font-weight: 800; padding: 5px 12px; border-radius: 20px; }
+.is-worship .mode-tag { background: #fff6cc; color: #6b4e00; }
+.only-worship { display: none; }
+.is-worship .only-worship { display: flex; }
+.is-worship .only-meeting { display: none; }
+.only-meeting, .only-worship { flex-direction: column; gap: 12px; }
+.only-meeting { display: flex; }
+.is-worship .only-meeting { display: none; }
+.gap-row { display: flex; flex-direction: column; }
+.is-worship .card { border-color: #c9a227; }
+.is-worship .live { border-color: #c9a227; }
+.is-worship .bar { background: #8a6d1e; }
+
+.tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.tabs button { flex: 1; padding: 8px; border-radius: 20px; border: none; background: rgba(255,255,255,.6); font-size: 13px; font-weight: 700; color: #3b4558; cursor: pointer; }
+.tabs button.on { background: #1f2633; color: #fff; }
+.badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 10px; background: #e8eef8; color: #3b6fc4; margin-right: 6px; vertical-align: 2px; }
+.note-item.worship { border-color: #c9a227; }
+.note-item.worship .badge { background: #fff3cc; color: #8a6d1e; }
+.badge.big { font-size: 12px; margin-bottom: 4px; }
