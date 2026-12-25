@@ -54,8 +54,69 @@
     return order;
   }
 
+  // 예배·설교 요약 지시문
+  function buildWorshipPrompt(m, body) {
+    return `너는 교회 성도가 설교 말씀을 정리하는 것을 돕는 성실한 비서야.
+아래는 예배 중 설교를 음성 인식으로 받아 적은 기록이야. 이것을 바탕으로 자세한 설교 요약본을 한국어로 작성해줘.
+
+규칙
+- 음성 인식으로 받아 적은 글이라 오타, 끊긴 말, 반복이 있을 수 있어. 문맥에 맞게 자연스럽게 다듬어서 이해해줘.
+- 설교에 없는 해석, 신학적 의견, 다른 설교 내용을 덧붙이지 마. 설교자가 말한 내용만 정리해.
+- 성경 책 이름과 장·절이 잘못 들린 것 같으면 들린 그대로 적고 뒤에 "(확인 필요)"라고 붙여줘. 성경 본문을 임의로 길게 인용하지 마.
+- 설교자의 말투와 강조점을 살려서, 짧게 줄이지 말고 충분히 길게 정리해줘.
+- 마크다운 기호(#, *, **)는 쓰지 말고, 아래 형식 그대로 써줘.
+
+형식
+■ 설교 정보
+- 제목 / 본문 / 설교자 / 예배 / 일시
+
+■ 핵심 메시지
+(한 문장)
+
+■ 한눈에 보는 요약
+(3~5문장)
+
+■ 말씀 정리 (대지별)
+1. 첫째 대지 제목
+ - 설명과 근거가 된 말씀을 자세히
+2. 둘째 대지 제목
+ - 
+3. 셋째 대지 제목 (대지가 더 있거나 적으면 설교에 맞게)
+ - 
+
+■ 설교 중 인용된 성경 구절
+- 
+
+■ 예화 · 간증
+- 
+
+■ 삶의 적용과 결단
+- 
+
+■ 기도 제목
+- 
+
+■ 소그룹 나눔 질문
+1.
+2.
+3.
+
+예배 정보
+설교 제목: ${m.title}
+일시: ${MK.fmtDate(m.date)}
+예배: ${m.service || "기록 없음"}
+설교자: ${m.preacher || "기록 없음"}
+본문 말씀: ${m.scripture || "기록 없음"}
+메모:
+${m.memo || "없음"}
+
+설교 기록
+${body}`;
+  }
+
   function buildPrompt(m) {
     const body = m.paragraphs.map((p, i) => `[단락 ${i + 1} · ${p.time}] ${p.text}`).join("\n");
+    if (MK.isWorship(m)) return buildWorshipPrompt(m, body);
     return `너는 한국 회사의 유능한 회의록 작성 비서야.
 아래 회의 기록을 바탕으로 자세하고 긴 회의 요약본을 한국어로 작성해줘.
 
@@ -198,6 +259,7 @@ ${body}`;
       const s = {
         id: "s" + Date.now(),
         meetingId: meeting.id,
+        mode: MK.modeOf(meeting),
         title: meeting.title,
         date: meeting.date,
         model: r.model,
@@ -230,21 +292,27 @@ ${body}`;
     if (MK.openSummaryId) { const id = MK.openSummaryId; MK.openSummaryId = null; return openSummary(id); }
     $("sumDetail").classList.add("hidden");
     $("sumListWrap").classList.remove("hidden");
-    const list = MK.summaries();
+    const all = MK.summaries();
+    const list = sumFilter === "all" ? all : all.filter((x) => (x.mode || "meeting") === sumFilter);
     const box = $("sumList");
     if (!list.length) {
-      box.innerHTML = '<div class="empty-card">아직 요약본이 없어요.<br>회의 목록에서 회의를 열고 "AI 요약"을 눌러보세요.</div>';
+      box.innerHTML = all.length
+        ? '<div class="empty-card">이 분류에 요약본이 없어요.</div>'
+        : '<div class="empty-card">아직 요약본이 없어요.<br>회의 목록에서 기록을 열고 "AI 요약"을 눌러보세요.</div>';
       return;
     }
     box.innerHTML = "";
     list.forEach((s) => {
+      const w = s.mode === "worship";
       const el = document.createElement("button");
-      el.className = "note-item ai";
-      el.innerHTML = `<div class="n-title">${esc(s.title)}</div><div class="n-sub">${MK.fmtDate(s.date)} · 요약 ${MK.fmtDate(s.createdAt).slice(-5)}</div>`;
+      el.className = "note-item ai" + (w ? " worship" : "");
+      el.innerHTML = `<div class="n-title"><span class="badge">${w ? "✝ 예배" : "💼 회의"}</span>${esc(s.title)}</div><div class="n-sub">${MK.fmtDate(s.date)} · 요약 ${MK.fmtDate(s.createdAt).slice(-5)}</div>`;
       el.onclick = () => openSummary(s.id);
       box.appendChild(el);
     });
   };
+  let sumFilter = "all";
+  MK.bindTabs && MK.bindTabs("sumTabs", (f) => { sumFilter = f; MK.showSummaries(); });
 
   function openSummary(id) {
     const s = MK.summaries().find((x) => x.id === id);
@@ -257,7 +325,7 @@ ${body}`;
       <div class="d-sub">${MK.fmtDate(s.date)} · ${esc(s.model)}로 요약</div>
       <div class="d-text sum-text">${esc(s.text)}</div>`;
     const meetingOf = () => MK.meetings().find((x) => x.id === s.meetingId) ||
-      { id: s.meetingId, title: s.title, date: s.date, place: "", attendees: [], agenda: "", paragraphs: [] };
+      { id: s.meetingId, mode: s.mode, title: s.title, date: s.date, place: "", attendees: [], agenda: "", paragraphs: [] };
     d.querySelector(".d-pdf").onclick = () => MK.makePdf("summary", meetingOf(), s);
     d.querySelector(".d-share").onclick = () => MK.shareText(s.title + " — AI 요약", s.text);
     d.querySelector(".d-copy").onclick = async () => {

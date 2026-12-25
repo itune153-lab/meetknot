@@ -152,3 +152,42 @@
     msg(`불러왔어요. 회의 ${m}개, 요약 ${s}개를 더했어요.`);
   };
 })();
+
+/* ---------- 예배 모드: 설교자 명단 · 예배 종류 ---------- */
+(function () {
+  const MK = window.MK;
+  const $ = (id) => document.getElementById(id);
+
+  function listEditor(listId, inputId, addId, getList, saveList, emptyText) {
+    function render() {
+      const box = $(listId);
+      box.innerHTML = "";
+      const list = getList();
+      if (!list.length) box.innerHTML = `<div class="empty">${emptyText}</div>`;
+      list.forEach((name) => {
+        const row = document.createElement("div");
+        row.className = "person";
+        row.innerHTML = `<span></span><button>삭제</button>`;
+        row.querySelector("span").textContent = name;
+        row.querySelector("button").onclick = () => { saveList(getList().filter((n) => n !== name)); render(); };
+        box.appendChild(row);
+      });
+    }
+    $(addId).onclick = () => {
+      const n = $(inputId).value.trim();
+      if (!n) return;
+      const list = getList();
+      if (!list.includes(n)) { list.push(n); saveList(list); }
+      $(inputId).value = "";
+      render();
+    };
+    $(inputId).addEventListener("keydown", (e) => { if (e.key === "Enter") $(addId).click(); });
+    return render;
+  }
+
+  const renderPreachers = listEditor("preacherList", "preacherInput", "preacherAdd", MK.preachers, MK.savePreachers, "등록된 설교자가 없어요.");
+  const renderServices = listEditor("serviceList", "serviceInput", "serviceAdd", MK.services, MK.saveServices, "등록된 예배가 없어요.");
+
+  const orig = MK.showSetting;
+  MK.showSetting = () => { orig && orig(); renderPreachers(); renderServices(); };
+})();

@@ -42,22 +42,78 @@
     box.appendChild(add);
   }
 
+  // ---------- 예배: 한 개만 고르는 버튼 (예배 종류 · 설교자) ----------
+  let pickedService = "", pickedPreacher = "";
+  function singleChips(boxId, list, picked, onPick, addLabel, onAdd) {
+    const box = $(boxId);
+    box.innerHTML = "";
+    list.forEach((name) => {
+      const c = document.createElement("button");
+      c.className = "chip" + (picked === name ? " on" : "");
+      c.textContent = name;
+      c.onclick = () => onPick(picked === name ? "" : name);
+      box.appendChild(c);
+    });
+    const add = document.createElement("button");
+    add.className = "chip add";
+    add.textContent = "+ 추가";
+    add.onclick = () => {
+      const n = (prompt(addLabel) || "").trim();
+      if (n) onAdd(n);
+    };
+    box.appendChild(add);
+  }
+  function renderServices() {
+    singleChips("pServices", MK.services(), pickedService,
+      (v) => { pickedService = v; renderServices(); },
+      "추가할 예배 이름을 입력하세요. (예: 주일 3부)",
+      (n) => { const l = MK.services(); if (!l.includes(n)) { l.push(n); MK.saveServices(l); } pickedService = n; renderServices(); });
+  }
+  function renderPreachers() {
+    singleChips("pPreachers", MK.preachers(), pickedPreacher,
+      (v) => { pickedPreacher = v; renderPreachers(); },
+      "설교자 이름을 입력하세요. (예: 김OO 목사)",
+      (n) => { const l = MK.preachers(); if (!l.includes(n)) { l.push(n); MK.savePreachers(l); } pickedPreacher = n; renderPreachers(); });
+  }
+
+  let prepMode = "meeting";
   MK.showPrep = () => {
-    $("pTitle").value = "";
-    $("pPlace").value = "";
-    $("pAgenda").value = "";
+    prepMode = MK.prepMode === "worship" ? "worship" : "meeting";
+    const w = prepMode === "worship";
+    $("page-prep").classList.toggle("is-worship", w);
+    $("pModeTag").textContent = w ? "✝ 예배 · 설교 준비" : "💼 회의 준비";
+    $("pTitle").placeholder = w ? "설교 제목 입력 (비우면 날짜·시간)" : "회의 제목 입력 (비우면 날짜·시간)";
+    $("pStartImg").src = w ? "img/ICON_WORSHIP.png" : "img/ICON_MEETING.png";
+    $("pStartText").textContent = w ? "눌러서 예배 기록 시작" : "눌러서 회의 시작";
+    ["pTitle", "pPlace", "pAgenda", "pScripture", "pMemo"].forEach((id) => ($(id).value = ""));
     $("pNow").textContent = MK.fmtDate();
     picked = [];
+    pickedService = "";
+    pickedPreacher = "";
     renderPeople();
+    renderServices();
+    renderPreachers();
   };
 
   $("pStart").onclick = () => {
-    MK.newMeeting({
-      title: $("pTitle").value,
-      place: $("pPlace").value,
-      attendees: picked.slice(),
-      agenda: $("pAgenda").value,
-    });
+    if (prepMode === "worship") {
+      MK.newMeeting({
+        mode: "worship",
+        title: $("pTitle").value,
+        service: pickedService,
+        preacher: pickedPreacher,
+        scripture: $("pScripture").value,
+        memo: $("pMemo").value,
+      });
+    } else {
+      MK.newMeeting({
+        mode: "meeting",
+        title: $("pTitle").value,
+        place: $("pPlace").value,
+        attendees: picked.slice(),
+        agenda: $("pAgenda").value,
+      });
+    }
     MK.go("meeting", { direct: true });
   };
 
@@ -70,12 +126,14 @@
     if (!m) return;
     $("title").value = m.title;
     $("now").textContent = MK.fmtDate(m.date);
-    const info = [];
-    if (m.place) info.push("장소: " + m.place);
-    if (m.attendees.length) info.push("참석: " + m.attendees.join(", "));
-    $("mInfo").textContent = info.join("  ·  ");
-    $("mAgenda").textContent = m.agenda;
-    $("mAgendaBox").classList.toggle("hidden", !m.agenda);
+    const w = MK.isWorship(m);
+    $("page-meeting").classList.toggle("is-worship", w);
+    $("mInfo").textContent = (w ? "✝ " : "💼 ") + MK.infoRows(m).map((r) => r[0] + ": " + r[1]).join("  ·  ");
+    const nb = MK.noteBox(m);
+    $("mAgendaLabel").textContent = nb.label;
+    $("mAgenda").textContent = nb.text;
+    $("mAgendaBox").classList.toggle("hidden", !nb.text);
+    $("saveMeeting").textContent = w ? "예배 기록 저장하고 마치기" : "회의 저장하고 마치기";
     showLive("", "");
     setStatus("");
     renderParas();
@@ -204,7 +262,8 @@
     if (rec.want) { setStatus("녹음을 먼저 멈춰주세요.", true); return; }
     const m = cur();
     if (!m || !m.paragraphs.length) { setStatus("저장할 단락이 없어요. 녹음하거나 직접 입력해 주세요.", true); return; }
-    const choice = await MK.ask("회의 저장", `"${m.title}"\n단락 ${m.paragraphs.length}개를 회의 목록에 저장하고 회의를 마칠까요?`, [
+    const nm = MK.modeName(m);
+    const choice = await MK.ask(nm + " 저장", `"${m.title}"\n단락 ${m.paragraphs.length}개를 목록에 저장하고 ${nm} 기록을 마칠까요?`, [
       { label: "취소", value: "no" },
       { label: "저장만", value: "save" },
       { label: "저장 + AI 요약", value: "ai", main: true },

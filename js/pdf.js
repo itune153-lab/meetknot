@@ -98,18 +98,18 @@
     const B = [];
     B.push(`<div class="h1">${esc(meeting.title)}${kind === "summary" ? " — AI 요약" : ""}</div>`);
     B.push(`<div class="sub">${esc(MK.fmtDate(meeting.date))}</div>`);
-    if (meeting.place) B.push(`<div class="info"><b>장소</b>${esc(meeting.place)}</div>`);
-    if (meeting.attendees && meeting.attendees.length) B.push(`<div class="info"><b>참석자</b>${esc(meeting.attendees.join(", "))}</div>`);
-    if (meeting.agenda) {
-      B.push(`<div class="sec">안건</div>`);
-      splitText(meeting.agenda).forEach((l) => B.push(`<div class="tx box">${esc(l) || "&nbsp;"}</div>`));
+    MK.infoRows(meeting).forEach((r) => B.push(`<div class="info"><b>${r[0]}</b>${esc(r[1])}</div>`));
+    const nb = MK.noteBox(meeting);
+    if (nb.text) {
+      B.push(`<div class="sec">${nb.label}</div>`);
+      splitText(nb.text).forEach((l) => B.push(`<div class="tx box">${esc(l) || "&nbsp;"}</div>`));
     }
     if (summary) {
       B.push(`<div class="sec ai">AI 요약</div>`);
       splitText(summary.text).forEach((l) => B.push(l ? `<div class="tx">${esc(l)}</div>` : `<div class="gap"></div>`));
     }
     if (kind === "meeting") {
-      B.push(`<div class="sec">회의 내용 (단락 ${meeting.paragraphs.length}개)</div>`);
+      B.push(`<div class="sec">${MK.isWorship(meeting) ? "설교 내용" : "회의 내용"} (단락 ${meeting.paragraphs.length}개)</div>`);
       meeting.paragraphs.forEach((p, i) => {
         B.push(`<div class="ph">${i + 1}. ${p.type === "rec" ? "녹음" : "직접 입력"} · ${esc(p.time)}</div>`);
         splitText(p.text).forEach((l) => B.push(l ? `<div class="tx">${esc(l)}</div>` : `<div class="gap"></div>`));
@@ -291,10 +291,10 @@
   // 회의록을 글로 만들기 (공유용)
   MK.meetingText = (m) => {
     const L = [MK.fmtDate(m.date)];
-    if (m.place) L.push("장소: " + m.place);
-    if (m.attendees.length) L.push("참석자: " + m.attendees.join(", "));
-    if (m.agenda) L.push("\n[안건]\n" + m.agenda);
-    L.push("\n[회의 내용]");
+    MK.infoRows(m).forEach((r) => L.push(r[0] + ": " + r[1]));
+    const nb = MK.noteBox(m);
+    if (nb.text) L.push("\n[" + nb.label + "]\n" + nb.text);
+    L.push(MK.isWorship(m) ? "\n[설교 내용]" : "\n[회의 내용]");
     m.paragraphs.forEach((p, i) => L.push(`${i + 1}. (${p.time}) ${p.text}`));
     return L.join("\n");
   };

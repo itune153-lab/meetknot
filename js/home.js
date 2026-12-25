@@ -55,21 +55,39 @@
   }
 
   // ---------- 회의 버튼: 진행 중인 회의가 있으면 물어보기 ----------
+  async function pickMode() {
+    return MK.ask("어떤 기록을 시작할까요?", "회의는 안건·참석자를, 예배는 설교 제목·본문 말씀을 적어요.", [
+      { label: "💼 회의", value: "meeting", main: true },
+      { label: "✝ 예배·설교", value: "worship", main: true },
+      { label: "취소", value: "" },
+    ]);
+  }
+
   async function enterMeeting() {
     const m = MK.current();
-    if (!m) return go("prep", { direct: true });
+    if (!m) {
+      const mode = await pickMode();
+      if (!mode) return;
+      MK.prepMode = mode;
+      return go("prep", { direct: true });
+    }
     if (current === "meeting") return;
     const n = m.paragraphs.length;
+    const nm = MK.modeName(m);
     const choice = await MK.ask(
-      "진행 중인 회의가 있어요",
+      `진행 중인 ${nm} 기록이 있어요`,
       `"${m.title}"\n단락 ${n}개`,
       [
-        { label: "새 회의 시작", value: "new" },
+        { label: "새로 시작", value: "new" },
         { label: "이어서 하기", value: "cont", main: true },
       ]
     );
-    if (choice === "cont") go("meeting", { direct: true });
-    else { MK.archiveCurrent(); go("prep", { direct: true }); }
+    if (choice === "cont") return go("meeting", { direct: true });
+    const mode = await pickMode();
+    if (!mode) return;
+    MK.archiveCurrent();
+    MK.prepMode = mode;
+    go("prep", { direct: true });
   }
 
   // ---------- 화면 이동 ----------
@@ -103,7 +121,10 @@
 
     const f = $("flash");
     const img = f.querySelector("img");
-    img.src = FLASH[name];
+    let src = FLASH[name];
+    if (name === "prep" && MK.prepMode === "worship") src = "img/ICON_WORSHIP.png";
+    if (name === "meeting" && MK.isWorship && MK.isWorship(MK.current())) src = "img/ICON_WORSHIP.png";
+    img.src = src;
     img.style.animation = "none";
     void img.offsetWidth;
     img.style.animation = "";
