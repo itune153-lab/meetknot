@@ -2,7 +2,7 @@
    - 화면·코드(html, js, css): 인터넷이 되면 항상 새로 받고, 안 될 때만 저장본 사용
    - 그림(img): 저장본을 먼저 쓰고 뒤에서 새로 받아둠
    - Gemini 등 다른 사이트 요청은 건드리지 않음 */
-const CACHE = "meetknot-v1";
+const CACHE = "meetknot-v2";
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/index.html", "/manifest.json"])).catch(() => {}));

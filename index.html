@@ -24,7 +24,7 @@
   <!-- AI 요약 중 표시 -->
   <div id="aiBusy" class="ai-busy hidden">
     <img src="img/ICON_AI.png" alt="" />
-    <p>AI가 회의를 요약하고 있어요…<br /><small>회의가 길면 1분쯤 걸릴 수 있어요.</small></p>
+    <p>AI가 내용을 요약하고 있어요…<br /><small>기록이 길면 1분쯤 걸릴 수 있어요.</small></p>
     <div id="aiPreview" class="ai-preview"></div>
   </div>
 
@@ -85,22 +85,45 @@
     <!-- ③ 회의준비 화면 -->
     <section id="page-prep" class="view hidden">
       <main class="page">
+        <div id="pModeTag" class="mode-tag">회의 준비</div>
         <section class="meta">
           <input id="pTitle" class="title" type="text" placeholder="회의 제목 입력 (비우면 날짜·시간)" />
           <div id="pNow" class="now"></div>
         </section>
-        <label class="row"><span>회의 장소</span><input id="pPlace" type="text" placeholder="회의 장소 입력" /></label>
-        <div>
-          <div class="lbl">참석자 선택</div>
-          <div id="pPeople" class="chips"></div>
+
+        <!-- 회의 모드 -->
+        <div class="only-meeting">
+          <label class="row"><span>회의 장소</span><input id="pPlace" type="text" placeholder="회의 장소 입력" /></label>
+          <div class="gap-row">
+            <div class="lbl">참석자 선택</div>
+            <div id="pPeople" class="chips"></div>
+          </div>
+          <div class="card">
+            <div class="box-label">안건 / 소제목</div>
+            <textarea id="pAgenda" rows="6" placeholder="오늘의 회의 안건&#10;1.&#10;2.&#10;3."></textarea>
+          </div>
         </div>
-        <div class="card">
-          <div class="box-label">안건 / 소제목</div>
-          <textarea id="pAgenda" rows="6" placeholder="오늘의 회의 안건&#10;1.&#10;2.&#10;3."></textarea>
+
+        <!-- 예배 모드 -->
+        <div class="only-worship">
+          <div class="gap-row">
+            <div class="lbl">예배 종류</div>
+            <div id="pServices" class="chips"></div>
+          </div>
+          <div class="gap-row">
+            <div class="lbl">설교자</div>
+            <div id="pPreachers" class="chips"></div>
+          </div>
+          <label class="row"><span>본문 말씀</span><input id="pScripture" type="text" placeholder="예: 요한복음 3:16~21" /></label>
+          <div class="card">
+            <div class="box-label">메모 (선택)</div>
+            <textarea id="pMemo" rows="4" placeholder="기억하고 싶은 것, 함께 적어둘 것"></textarea>
+          </div>
         </div>
-        <button id="pStart" class="start-btn" aria-label="회의 시작">
-          <img src="img/ICON_MEETING.png" alt="" />
-          <span>눌러서 회의 시작</span>
+
+        <button id="pStart" class="start-btn" aria-label="시작">
+          <img id="pStartImg" src="img/ICON_MEETING.png" alt="" />
+          <span id="pStartText">눌러서 회의 시작</span>
         </button>
       </main>
     </section>
@@ -114,7 +137,7 @@
           <div id="mInfo" class="now"></div>
         </section>
 
-        <div id="mAgendaBox" class="agenda-mini hidden"><b>안건</b><div id="mAgenda"></div></div>
+        <div id="mAgendaBox" class="agenda-mini hidden"><b id="mAgendaLabel">안건</b><div id="mAgenda"></div></div>
 
         <section class="rec-area">
           <div class="rec-left">
@@ -155,6 +178,7 @@
       <main class="page">
         <div id="noteListWrap">
           <h2 class="ptitle">회의 목록</h2>
+          <div id="noteTabs" class="tabs"><button data-f="all" class="on">전체</button><button data-f="meeting">💼 회의</button><button data-f="worship">✝ 예배</button></div>
           <div id="noteList" class="note-list"></div>
         </div>
         <div id="noteDetail" class="detail hidden">
@@ -171,6 +195,7 @@
       <main class="page">
         <div id="sumListWrap">
           <h2 class="ptitle">AI 요약 목록</h2>
+          <div id="sumTabs" class="tabs"><button data-f="all" class="on">전체</button><button data-f="meeting">💼 회의</button><button data-f="worship">✝ 예배</button></div>
           <div id="sumList" class="note-list"></div>
         </div>
         <div id="sumDetail" class="detail hidden">
@@ -232,6 +257,24 @@
           <div class="set-row">
             <input id="personInput" type="text" placeholder="이름 입력" />
             <button id="personAdd" class="btn">추가</button>
+          </div>
+        </div>
+
+        <div class="set-card">
+          <div class="set-h">설교자 명단 (예배 모드)</div>
+          <div id="preacherList" class="people-list"></div>
+          <div class="set-row">
+            <input id="preacherInput" type="text" placeholder="예: 김OO 목사" />
+            <button id="preacherAdd" class="btn">추가</button>
+          </div>
+        </div>
+
+        <div class="set-card">
+          <div class="set-h">예배 종류 (예배 모드)</div>
+          <div id="serviceList" class="people-list"></div>
+          <div class="set-row">
+            <input id="serviceInput" type="text" placeholder="예: 주일 3부" />
+            <button id="serviceAdd" class="btn">추가</button>
           </div>
         </div>
 
