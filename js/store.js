@@ -150,3 +150,17 @@
   MK.recMode = () => localStorage.getItem("mk_recmode") || "cont";
   MK.setRecMode = (m) => localStorage.setItem("mk_recmode", m);
 })();
+
+/* ---------- 9단계: 받아쓰기 방식 ---------- */
+(function () {
+  const MK = window.MK;
+  MK.sttMode = () => localStorage.getItem("mk_sttmode") || "live";
+  MK.setSttMode = (m) => localStorage.setItem("mk_sttmode", m);
+  // 기록을 지우면 그 기록의 녹음 파일도 함께 지움
+  const del = MK.deleteMeeting;
+  MK.deleteMeeting = (id) => {
+    const m = MK.meetings().find((x) => x.id === id);
+    if (m && MK.takeDel) m.paragraphs.forEach((p) => p.audioId && MK.takeDel(p.audioId));
+    del(id);
+  };
+})();

@@ -4,7 +4,7 @@
 (function () {
   const MK = window.MK;
   const $ = (id) => document.getElementById(id);
-  const VERSION = "1.1.0 (2026.12.25)";
+  const VERSION = "1.2.0 (2026.12.30)";
   $("appVer").textContent = VERSION;
 
   const ua = navigator.userAgent;

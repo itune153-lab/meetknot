@@ -164,7 +164,7 @@ ${body}`;
     const res = await fetch(API + "/" + model + ":streamGenerateContent?alt=sse", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: gen }),
+      body: JSON.stringify({ contents: [{ role: "user", parts: Array.isArray(prompt) ? prompt : [{ text: prompt }] }], generationConfig: gen }),
     });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
@@ -199,11 +199,14 @@ ${body}`;
     return { ok: true, text: text.trim() };
   }
 
-  async function callGemini(prompt, key, onChunk) {
-    const models = await modelOrder(key);
+  // opts.lite: 싼 Flash-Lite 모델부터 / opts.temperature / opts.what: 실패 문구에 쓸 말
+  async function callGemini(prompt, key, onChunk, opts) {
+    opts = opts || {};
+    let models = await modelOrder(key);
+    if (opts.lite) models = models.filter((m) => /lite/.test(m)).concat(models.filter((m) => !/lite/.test(m)));
     const errors = [];
     for (const model of models) {
-      const gen = { temperature: 0.4, maxOutputTokens: 16384 };
+      const gen = { temperature: opts.temperature ?? 0.4, maxOutputTokens: 16384 };
       // 답하기 전 생각 시간을 짧게 → 더 빠르게
       if (model.startsWith("gemini-2.5")) gen.thinkingConfig = { thinkingBudget: 0 };
       else if (ver(model) >= 3) gen.thinkingConfig = { thinkingLevel: "low" };
@@ -225,6 +228,10 @@ ${body}`;
         continue;
       }
       if (r.status === 400 && /API key not valid|API_KEY_INVALID/i.test(r.msg)) throw new Error("API 키가 올바르지 않아요. 설정에서 키를 다시 확인해 주세요.");
+      // 소리 파일 형식을 못 읽는 경우: 다른 모델도 같으니 바로 알림
+      if (r.status === 400 && opts.audio && /mime|unsupported|not supported|invalid.*(audio|data|argument)/i.test(r.msg)) {
+        const e = new Error("BAD_AUDIO"); e.detail = r.msg; throw e;
+      }
       if (r.status === 403) throw new Error("이 API 키로는 Gemini를 쓸 수 없어요. 설정에서 키를 확인해 주세요.\n(" + r.msg.slice(0, 120) + ")");
       errors.push(`${model}: ${r.status} ${r.msg.slice(0, 120)}`);
     }
@@ -232,8 +239,10 @@ ${body}`;
     const hint = errors.some((e) => /: 429/.test(e))
       ? "\n\n사용량 한도에 걸렸어요. 잠시 뒤 다시 하거나, AI Studio에서 결제 계정을 연결해 주세요."
       : "";
-    throw new Error("요약하지 못했어요. 첫 번째 원인:\n" + (errors[0] || "알 수 없음") + `\n(시도한 모델 ${errors.length}개)` + hint);
+    throw new Error((opts.what || "요약") + "하지 못했어요. 첫 번째 원인:\n" + (errors[0] || "알 수 없음") + `\n(시도한 모델 ${errors.length}개)` + hint);
   }
+
+  MK.callGemini = callGemini;
 
   // ---------- 요약 중 표시 ----------
   const busyOn = (on) => { $("aiPreview").textContent = ""; $("aiBusy").classList.toggle("hidden", !on); };
