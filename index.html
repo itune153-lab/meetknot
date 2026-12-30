@@ -139,6 +139,11 @@
 
         <div id="mAgendaBox" class="agenda-mini hidden"><b id="mAgendaLabel">안건</b><div id="mAgenda"></div></div>
 
+        <div id="sttMode" class="seg">
+          <button data-m="live" class="on">실시간 받아쓰기</button>
+          <button data-m="ai">녹음 후 AI 받아쓰기</button>
+        </div>
+
         <section class="rec-area">
           <div class="rec-left">
             <button id="recBtn" class="rec-btn" aria-label="녹음 시작">
@@ -148,7 +153,7 @@
             <div id="timer" class="timer hidden">00:00</div>
           </div>
           <div class="live">
-            <div class="box-label">자동 입력 뷰프레임</div>
+            <div id="liveLabel" class="box-label">자동 입력 뷰프레임</div>
             <div id="liveText" class="live-text"><span class="final"></span><span class="interim"></span></div>
           </div>
         </section>
@@ -166,6 +171,15 @@
           <div class="direct">
             <textarea id="direct" rows="3" placeholder="여기에 글을 쓰고 '단락 추가'를 누르세요."></textarea>
             <button id="addDirect" class="btn">단락 추가</button>
+          </div>
+        </section>
+
+        <section class="block">
+          <div class="bar">녹음 파일 불러오기</div>
+          <div class="direct">
+            <div class="set-help">다른 녹음 앱(삼성 음성 녹음 등)으로 녹음한 파일을 불러오면 AI가 받아써요.</div>
+            <button id="importBtn" class="btn">녹음 파일 고르기</button>
+            <input id="importFile" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.webm" class="hidden" />
           </div>
         </section>
 
@@ -314,6 +328,7 @@
 
   <script src="js/store.js"></script>
   <script src="js/recorder.js"></script>
+  <script src="js/audio.js"></script>
   <script src="js/app.js"></script>
   <script src="js/notes.js"></script>
   <script src="js/ai.js"></script>
